@@ -1,0 +1,8 @@
+[project]
+name = "wxshot"
+version = "0.1.0"
+description = "WeChat-style screenshot and annotation tool for Linux desktops (GNOME portal + X11)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

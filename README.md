@@ -1,0 +1,93 @@
+# WxShot
+
+类微信的 Linux 截图与标注工具（GNOME Wayland / X11），复制到剪贴板的图片是标准 `image/png`，可直接粘贴进 Qoder、浏览器、聊天软件等。
+
+## 功能
+
+- 全局快捷键（默认 `Alt+A`）触发，先冻结全屏画面再框选区域
+- 框选时显示放大镜（6× 像素取色/坐标）、选区尺寸、8 个拖拽手柄，可移动/调整选区
+- 标注工具条：矩形、椭圆、箭头、画笔、马赛克、文字、撤销，7 种颜色
+- `Enter` / `Ctrl+C` / 双击选区 / 点 ✓ 复制到剪贴板；`Ctrl+S` / 保存按钮存为 PNG；`Esc` / 右键取消
+- 标注支持 `Ctrl+Z` 撤销；重新框选会清空已有标注
+- 支持对已有图片进入标注界面：`wxshot --image path/to/pic.png`
+
+## 运行环境
+
+- Python 3 + PyQt5 + PyGObject（`gi`），Ubuntu 自带包即可：
+  `python3-pyqt5`、`python3-gi`、`python3-gi-cairo`
+- GNOME Wayland 通过 XDG Desktop Portal 截屏（`org.freedesktop.portal.Screenshot`）
+
+## 安装快捷键
+
+```bash
+~/development/wxshot/bin/wxshot --install              # 默认 <Alt>a
+~/development/wxshot/bin/wxshot --install --shortcut '<Super>a'
+~/development/wxshot/bin/wxshot --uninstall            # 移除桌面入口与快捷键
+```
+
+安装会写入 `~/.local/share/applications/wxshot.desktop` 并在 GNOME 自定义快捷键中绑定命令，命令行工具 `gsettings` 需可用。
+
+## 使用
+
+1. 按 `Alt+A`（或执行 `~/development/wxshot/bin/wxshot`）：
+   - 首次使用系统会弹出一次截图授权，点“允许”（本项目 `wxshot` 已在 portal 权限库中授权，后续静默截屏，约 0.5 秒出图）
+   - 进入全屏冻结画面，拖动鼠标框选区域，顶部提示条显示操作说明
+2. 在选区内绘制标注（工具栏出现在选区下方，空间不足时在上方）
+3. 按 `Enter` / `Ctrl+C` / 点 ✓ 复制，或 `Ctrl+S` / 点保存图标存 PNG；`Esc` / 右键取消
+
+### 快捷键
+
+| 按键 | 作用 |
+| --- | --- |
+| `Enter` / `Ctrl+C` / 双击选区 | 复制选区到剪贴板并退出 |
+| `Ctrl+S` | 另存为 PNG |
+| `Ctrl+Z` | 撤销上一步标注 |
+| `Esc` | 取消当前拖拽/文字输入，否则取消截图 |
+| 右键 | 取消文字输入/拖拽，否则取消截图 |
+
+## 为什么能直接粘贴到 Qoder
+
+微信在 Wayland 下投递给 X11 剪贴板的可能是 BMP 字节（声称 `image/png`），而 Qoder 发送时会校验真实 PNG/JPG/GIF/WebP 文件头。WxShot 在 X11（xcb）下通过 Qt 写入剪贴板，`TARGETS` 中提供真实的 `image/png`（PNG 签名 `89 50 4e 47`），并在退出前等待 GNOME 剪贴板管理器接管，进程退出后剪贴板仍保留，Qoder 可直接粘贴。
+
+## 工作原理
+
+- **截屏**：`wxshot/portal.py` 调用 XDG portal `Screenshot`（非交互、静默），portal 把 PNG 暂存到 `~/Pictures/Screenshot-N.png`，读取后立即删除该临时文件。
+- **应用身份**：`wxshot/cli.py` 启动时用 `systemd-run --user --scope --unit=app-gnome-wxshot-<pid>` 重新执行自身，使 portal 识别 app id 为 `wxshot`，从而复用已授予的截图权限；首次授权流程通过一个聚焦的小窗口 + `parent_window` 关联系统授权对话框。
+- **标注界面**：`wxshot/overlay.py` 在 `QT_QPA_PLATFORM=xcb` 下显示无边框全屏置顶窗口，显示冻结截图；所有坐标用逻辑像素，导出时按背景图物理像素比例映射（兼容 HiDPI）。
+- **渲染导出**：`wxshot/render.py` 按选区裁剪原图并绘制矢量标注/马赛克，输出真 PNG；`wxshot/icons.py` 用 QPainter 绘制工具条图标。
+- **文字输入**：使用内嵌 `QLineEdit`，支持中文输入法、光标和 Backspace，`Enter` 确认、`Esc` 取消。
+
+## 目录结构
+
+```
+wxshot/
+  __init__.py      版本号
+  __main__.py      python3 -m wxshot 入口
+  cli.py           命令行参数、systemd scope 重启、截图/图片模式流程
+  capture.py       portal 截屏 + 首次授权窗口 + 多屏裁剪 + X11 回退
+  portal.py        XDG Portal Screenshot DBus 客户端
+  overlay.py       全屏选区/标注界面（工具条、放大镜、文字输入、复制/保存/取消）
+  render.py        裁剪 + 标注渲染 + 马赛克
+  icons.py         工具条矢量图标
+  model.py         Annotation 数据类
+  desktop.py       .desktop 入口与 GNOME 自定义快捷键安装/卸载
+bin/wxshot         启动脚本（设置 PYTHONPATH 并调用 python3 -m wxshot）
+tests/             pytest 单元测试（offscreen）
+pyproject.toml
+```
+
+## 测试
+
+```bash
+cd ~/development/wxshot
+QT_QPA_PLATFORM=offscreen WXSHOT_NO_SCOPE=1 python3 -m pytest -q
+```
+
+覆盖裁剪/像素映射、矩形/椭圆/箭头/画笔/文字渲染、马赛克、标注裁剪、选区拖拽/缩放/移动、工具条、文字输入、撤销、保存、复制与取消。
+
+## 已知限制
+
+- 依赖 GNOME 的 XDG Desktop Portal 截屏；非 GNOME / 无 portal 的纯 X11 会话会回退到 `screen.grabWindow(0)`（仅单屏可靠）。
+- 多显示器为尽力而为裁剪出鼠标所在屏幕；混合缩放多屏未做逐屏缩放校正。
+- 马赛克块大小固定 14 物理像素，缩放显示时块大小按比例变化。
+- 终端/固定 Wayland 应用可能收不到 xcb 剪贴板，但 Qoder（Chromium）、浏览器、聊天软件经 XWayland / GNOME 剪贴板均可粘贴。
