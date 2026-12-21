@@ -6,8 +6,8 @@ import pytest  # noqa: E402
 from PyQt5.QtCore import QRectF  # noqa: E402
 from PyQt5.QtGui import QColor, QImage  # noqa: E402
 
-from wxshot.model import Annotation  # noqa: E402
-from wxshot.render import make_mosaic, render_crop  # noqa: E402
+from snapmark.model import Annotation  # noqa: E402
+from snapmark.render import make_mosaic, render_crop  # noqa: E402
 
 
 def make_noise_image(w: int = 400, h: int = 300) -> QImage:

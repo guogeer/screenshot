@@ -1,6 +1,6 @@
-# WxShot
+# SnapMark
 
-类微信的 Linux 截图与标注工具（GNOME Wayland / X11），复制到剪贴板的图片是标准 `image/png`，可直接粘贴进 Qoder、浏览器、聊天软件等。
+轻量 Linux 截图与标注工具（GNOME Wayland / X11），复制到剪贴板的图片是标准 `image/png`，可直接粘贴进 Qoder、浏览器、聊天软件等。
 
 ## 功能
 
@@ -9,7 +9,7 @@
 - 标注工具条：矩形、椭圆、箭头、画笔、马赛克、文字、撤销，7 种颜色
 - `Enter` / `Ctrl+C` / 双击选区 / 点 ✓ 复制到剪贴板；`Ctrl+S` / 保存按钮存为 PNG；`Esc` / 右键取消
 - 标注支持 `Ctrl+Z` 撤销；重新框选会清空已有标注
-- 支持对已有图片进入标注界面：`wxshot --image path/to/pic.png`
+- 支持对已有图片进入标注界面：`snapmark --image path/to/pic.png`
 
 ## 运行环境
 
@@ -20,17 +20,17 @@
 ## 安装快捷键
 
 ```bash
-~/development/wxshot/bin/wxshot --install              # 默认 <Alt>a
-~/development/wxshot/bin/wxshot --install --shortcut '<Super>a'
-~/development/wxshot/bin/wxshot --uninstall            # 移除桌面入口与快捷键
+~/development/snapmark/bin/snapmark --install              # 默认 <Alt>a
+~/development/snapmark/bin/snapmark --install --shortcut '<Super>a'
+~/development/snapmark/bin/snapmark --uninstall            # 移除桌面入口与快捷键
 ```
 
-安装会写入 `~/.local/share/applications/wxshot.desktop` 并在 GNOME 自定义快捷键中绑定命令，命令行工具 `gsettings` 需可用。
+安装会写入 `~/.local/share/applications/snapmark.desktop` 并在 GNOME 自定义快捷键中绑定命令，命令行工具 `gsettings` 需可用。
 
 ## 使用
 
-1. 按 `Alt+A`（或执行 `~/development/wxshot/bin/wxshot`）：
-   - 首次使用系统会弹出一次截图授权，点“允许”（本项目 `wxshot` 已在 portal 权限库中授权，后续静默截屏，约 0.5 秒出图）
+1. 按 `Alt+A`（或执行 `~/development/snapmark/bin/snapmark`）：
+   - 首次使用系统会弹出一次截图授权，点“允许”；授权后后续静默截屏，约 0.5 秒出图
    - 进入全屏冻结画面，拖动鼠标框选区域，顶部提示条显示操作说明
 2. 在选区内绘制标注（工具栏出现在选区下方，空间不足时在上方）
 3. 按 `Enter` / `Ctrl+C` / 点 ✓ 复制，或 `Ctrl+S` / 点保存图标存 PNG；`Esc` / 右键取消
@@ -47,22 +47,22 @@
 
 ## 为什么能直接粘贴到 Qoder
 
-微信在 Wayland 下投递给 X11 剪贴板的可能是 BMP 字节（声称 `image/png`），而 Qoder 发送时会校验真实 PNG/JPG/GIF/WebP 文件头。WxShot 在 X11（xcb）下通过 Qt 写入剪贴板，`TARGETS` 中提供真实的 `image/png`（PNG 签名 `89 50 4e 47`），并在退出前等待 GNOME 剪贴板管理器接管，进程退出后剪贴板仍保留，Qoder 可直接粘贴。
+部分应用在 Wayland/XWayland 下投递给 X11 剪贴板的可能是 BMP 字节（却声称 `image/png`），而 Qoder 发送时会校验真实 PNG/JPG/GIF/WebP 文件头。SnapMark 在 X11（xcb）下通过 Qt 写入剪贴板，`TARGETS` 中提供真实的 `image/png`（PNG 签名 `89 50 4e 47`），并在退出前等待 GNOME 剪贴板管理器接管，进程退出后剪贴板仍保留，Qoder 可直接粘贴。
 
 ## 工作原理
 
-- **截屏**：`wxshot/portal.py` 调用 XDG portal `Screenshot`（非交互、静默），portal 把 PNG 暂存到 `~/Pictures/Screenshot-N.png`，读取后立即删除该临时文件。
-- **应用身份**：`wxshot/cli.py` 启动时用 `systemd-run --user --scope --unit=app-gnome-wxshot-<pid>` 重新执行自身，使 portal 识别 app id 为 `wxshot`，从而复用已授予的截图权限；首次授权流程通过一个聚焦的小窗口 + `parent_window` 关联系统授权对话框。
-- **标注界面**：`wxshot/overlay.py` 在 `QT_QPA_PLATFORM=xcb` 下显示无边框全屏置顶窗口，显示冻结截图；所有坐标用逻辑像素，导出时按背景图物理像素比例映射（兼容 HiDPI）。
-- **渲染导出**：`wxshot/render.py` 按选区裁剪原图并绘制矢量标注/马赛克，输出真 PNG；`wxshot/icons.py` 用 QPainter 绘制工具条图标。
+- **截屏**：`snapmark/portal.py` 调用 XDG portal `Screenshot`（非交互、静默），portal 把 PNG 暂存到 `~/Pictures/Screenshot-N.png`，读取后立即删除该临时文件。
+- **应用身份**：`snapmark/cli.py` 启动时用 `systemd-run --user --scope --unit=app-gnome-snapmark-<pid>` 重新执行自身，使 portal 识别 app id 为 `snapmark`，从而复用已授予的截图权限；首次授权流程通过一个聚焦的小窗口 + `parent_window` 关联系统授权对话框。
+- **标注界面**：`snapmark/overlay.py` 在 `QT_QPA_PLATFORM=xcb` 下显示无边框全屏置顶窗口，显示冻结截图；所有坐标用逻辑像素，导出时按背景图物理像素比例映射（兼容 HiDPI）。
+- **渲染导出**：`snapmark/render.py` 按选区裁剪原图并绘制矢量标注/马赛克，输出真 PNG；`snapmark/icons.py` 用 QPainter 绘制工具条图标。
 - **文字输入**：使用内嵌 `QLineEdit`，支持中文输入法、光标和 Backspace，`Enter` 确认、`Esc` 取消。
 
 ## 目录结构
 
 ```
-wxshot/
+snapmark/
   __init__.py      版本号
-  __main__.py      python3 -m wxshot 入口
+  __main__.py      python3 -m snapmark 入口
   cli.py           命令行参数、systemd scope 重启、截图/图片模式流程
   capture.py       portal 截屏 + 首次授权窗口 + 多屏裁剪 + X11 回退
   portal.py        XDG Portal Screenshot DBus 客户端
@@ -71,7 +71,7 @@ wxshot/
   icons.py         工具条矢量图标
   model.py         Annotation 数据类
   desktop.py       .desktop 入口与 GNOME 自定义快捷键安装/卸载
-bin/wxshot         启动脚本（设置 PYTHONPATH 并调用 python3 -m wxshot）
+bin/snapmark       启动脚本（设置 PYTHONPATH 并调用 python3 -m snapmark）
 tests/             pytest 单元测试（offscreen）
 pyproject.toml
 ```
@@ -79,8 +79,8 @@ pyproject.toml
 ## 测试
 
 ```bash
-cd ~/development/wxshot
-QT_QPA_PLATFORM=offscreen WXSHOT_NO_SCOPE=1 python3 -m pytest -q
+cd ~/development/snapmark
+QT_QPA_PLATFORM=offscreen SNAPMARK_NO_SCOPE=1 python3 -m pytest -q
 ```
 
 覆盖裁剪/像素映射、矩形/椭圆/箭头/画笔/文字渲染、马赛克、标注裁剪、选区拖拽/缩放/移动、工具条、文字输入、撤销、保存、复制与取消。

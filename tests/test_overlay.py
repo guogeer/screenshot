@@ -7,7 +7,7 @@ from PyQt5.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt  # noqa: E402
 from PyQt5.QtGui import QColor, QImage, QKeyEvent, QMouseEvent  # noqa: E402
 from PyQt5.QtWidgets import QApplication  # noqa: E402
 
-from wxshot.overlay import OverlayWindow  # noqa: E402
+from snapmark.overlay import OverlayWindow  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -149,13 +149,13 @@ def test_text_tool_creates_annotation(qapp):
     release(w, 60, 80)
     edit = w._text_edit
     assert edit is not None
-    edit.setText("你好 WxShot")
+    edit.setText("你好 SnapMark")
     QApplication.sendEvent(edit, QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier))
     QApplication.processEvents()
     assert w._text_edit is None
     assert len(w.annotations) == 1
     assert w.annotations[0].kind == "text"
-    assert w.annotations[0].text == "你好 WxShot"
+    assert w.annotations[0].text == "你好 SnapMark"
     w.close()
 
 
@@ -198,7 +198,7 @@ def test_esc_cancels_and_right_click_cancels(qapp):
 
 
 def test_save_writes_png(qapp, tmp_path, monkeypatch):
-    import wxshot.overlay as overlay_mod
+    import snapmark.overlay as overlay_mod
 
     class FakeDialog:
         DontUseNativeDialog = 0
