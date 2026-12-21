@@ -4,7 +4,7 @@
 
 ## 功能
 
-- 全局快捷键（默认 `Alt+A`）触发，先冻结全屏画面再框选区域
+- 全局快捷键 `PrintScreen` 与 `Alt+A` 触发，先冻结全屏画面再框选区域
 - 框选时显示放大镜（6× 像素取色/坐标）、选区尺寸、8 个拖拽手柄，可移动/调整选区
 - 标注工具条：矩形、椭圆、箭头、画笔、马赛克、文字、撤销，7 种颜色
 - `Enter` / `Ctrl+C` / 双击选区 / 点 ✓ 复制到剪贴板；`Ctrl+S` / 保存按钮存为 PNG；`Esc` / 右键取消
@@ -20,16 +20,16 @@
 ## 安装快捷键
 
 ```bash
-~/development/snapmark/bin/snapmark --install              # 默认 <Alt>a
+~/development/snapmark/bin/snapmark --install              # 绑定 PrintScreen 与 <Alt>a
 ~/development/snapmark/bin/snapmark --install --shortcut '<Super>a'
 ~/development/snapmark/bin/snapmark --uninstall            # 移除桌面入口与快捷键
 ```
 
-安装会写入 `~/.local/share/applications/snapmark.desktop` 并在 GNOME 自定义快捷键中绑定命令，命令行工具 `gsettings` 需可用。
+安装会写入 `~/.local/share/applications/snapmark.desktop`，并在 GNOME 自定义快捷键中绑定 `PrintScreen` 与 `--shortcut`（默认 `<Alt>a`）两条快捷键；若 `PrintScreen` 被 GNOME 自带截图 UI 占用，会自动从 `org.gnome.shell.keybindings show-screenshot-ui` 中移除。命令行工具 `gsettings` 需可用。
 
 ## 使用
 
-1. 按 `Alt+A`（或执行 `~/development/snapmark/bin/snapmark`）：
+1. 按 `PrintScreen` 或 `Alt+A`（或执行 `~/development/snapmark/bin/snapmark`）：
    - 首次使用系统会弹出一次截图授权，点“允许”；授权后后续静默截屏，约 0.5 秒出图
    - 进入全屏冻结画面，拖动鼠标框选区域，顶部提示条显示操作说明
 2. 在选区内绘制标注（工具栏出现在选区下方，空间不足时在上方）

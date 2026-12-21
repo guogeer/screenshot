@@ -20,7 +20,7 @@ QT_QPA_PLATFORM=offscreen SNAPMARK_NO_SCOPE=1 python3 -m pytest -q
 # 运行（跳过 scope 以便直接调试界面时可加 SNAPMARK_NO_SCOPE=1）
 ./bin/snapmark                         # 截屏 → 选区/标注界面
 ./bin/snapmark --image path/to/pic.png # 对已有图片标注
-./bin/snapmark --install               # 写桌面入口 + 绑定 GNOME 快捷键 <Alt>a
+./bin/snapmark --install               # 写桌面入口 + 绑定 PrintScreen 与 <Alt>a
 ./bin/snapmark --install --shortcut '<Super>a'
 ./bin/snapmark --uninstall
 ./bin/snapmark --version
@@ -54,7 +54,7 @@ QT_QPA_PLATFORM=offscreen SNAPMARK_NO_SCOPE=1 python3 -m pytest -q
 - **测试环境**：offscreen 测试必须已创建 `QApplication` 才能调用 `QFontDatabase`/`drawText`，否则段错误；`tests/conftest.py` 已用 session 级 autouse fixture 提供。
 - **保存路径**：`_do_save()` 用非原生 `QFileDialog`（`DontUseNativeDialog`），默认 `~/Pictures/snapmark_YYYYmmdd_HHMMSS.png`，自动补 `.png` 后缀。
 - **不提交二进制/产物**：`.gitignore` 已忽略 `__pycache__`、`*.pyc`、缓存、构建产物、`*.so/*.bin/*.whl/*.zip` 等二进制与 `Screenshot-*.png`、`snapmark_*.png` 运行产物。新增文档配图等确实需要入库的二进制须先与维护者确认。
-- **系统副作用**：`--install` / `--uninstall` 会修改 `~/.local/share/applications/snapmark.desktop` 与 GNOME `org.gnome.settings-daemon.plugins.media-keys custom-keybindings`；验证时不要留下测试进程/窗口，不要改动其他应用的自定义快捷键。
+- **系统副作用**：`--install` / `--uninstall` 会修改 `~/.local/share/applications/snapmark.desktop`、GNOME `org.gnome.settings-daemon.plugins.media-keys custom-keybindings`（`snapmark/` 绑定 `--shortcut`，`snapmark-print/` 绑定 `Print`），并可能从 `org.gnome.shell.keybindings show-screenshot-ui` 中移除 `Print` 以让出 PrintScreen 键；验证时不要留下测试进程/窗口，不要改动其他应用的自定义快捷键。
 - **git 提交**：提交信息用 Conventional Commits 中文 subject（如 `feat: ...`、`docs: ...`）；不要 `--no-verify`，不要 force push；远端已配置 `origin`，收尾时按 `auto-commit-push` 技能提交并推送。
 
 ## 验证方式
