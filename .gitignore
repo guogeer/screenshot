@@ -1,5 +1,30 @@
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
 *.egg-info/
 .venv/
+venv/
+build/
+dist/
+
+# 构建/打包/二进制产物
+*.so
+*.o
+*.a
+*.bin
+*.exe
+*.dll
+*.dylib
+*.whl
+*.deb
+*.rpm
+*.AppImage
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+
+# 运行产物（截图/保存图）
+Screenshot-*.png
+wxshot_*.png
