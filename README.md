@@ -30,7 +30,8 @@
 ## 使用
 
 1. 按 `PrintScreen` 或 `Alt+A`（或执行 `~/development/snapmark/bin/snapmark`）：
-   - 首次使用系统会弹出一次截图授权，点“允许”；授权后后续静默截屏，约 0.5 秒出图
+   - 首次使用（或上次授权被拒绝/关闭）会先显示授权引导窗口，随后弹出系统授权对话框，点“允许”；之后静默截屏，约 0.5 秒出图
+   - 若未获得权限（系统没弹框，或点了拒绝/关闭），引导窗口会保留并提供“重新请求授权 / 取消”按钮；点“重新请求授权”会再次弹出系统授权框
    - 进入全屏冻结画面，拖动鼠标框选区域，顶部提示条显示操作说明
 2. 在选区内绘制标注（工具栏出现在选区下方，空间不足时在上方）
 3. 按 `Enter` / `Ctrl+C` / 点 ✓ 复制，或 `Ctrl+S` / 点保存图标存 PNG；`Esc` / 右键取消
@@ -52,7 +53,8 @@
 ## 工作原理
 
 - **截屏**：`snapmark/portal.py` 调用 XDG portal `Screenshot`（非交互、静默），portal 把 PNG 暂存到 `~/Pictures/Screenshot-N.png`，读取后立即删除该临时文件。
-- **应用身份**：`snapmark/cli.py` 启动时用 `systemd-run --user --scope --unit=app-gnome-snapmark-<pid>` 重新执行自身，使 portal 识别 app id 为 `snapmark`，从而复用已授予的截图权限；首次授权流程通过一个聚焦的小窗口 + `parent_window` 关联系统授权对话框。
+- **应用身份**：`snapmark/cli.py` 启动时用 `systemd-run --user --scope --unit=app-gnome-snapmark-<pid>` 重新执行自身，使 portal 识别 app id 为 `snapmark`，从而复用已授予的截图权限；首次授权流程通过一个聚焦的小窗口 + `parent_window` 关联系统授权对话框。app id 需要当前 `XDG_DATA_HOME`（默认 `~/.local/share`）下存在 `applications/snapmark.desktop` 才生效，改过 `XDG_DATA_HOME` 后请重新执行一次 `--install`，否则 portal 会把 app id 视为空、权限记到匿名应用上。
+- **权限恢复**：GNOME 权限库会把“拒绝/关闭授权对话框”记为永久 `no`，之后 portal 不再弹框而是直接失败。`snapmark/portal.py` 通过 `org.freedesktop.impl.portal.PermissionStore` 查询并删除该记录（`DeletePermission`），`snapmark/capture.py` 在每次重新请求前自动清掉 `no`，并在引导窗口提供“重新请求授权”重试；`capture.current_app_id()` 与 portal 使用相同的 cgroup/unit 规则推导 app id 并校验 desktop 文件。
 - **标注界面**：`snapmark/overlay.py` 在 `QT_QPA_PLATFORM=xcb` 下显示无边框全屏置顶窗口，显示冻结截图；所有坐标用逻辑像素，导出时按背景图物理像素比例映射（兼容 HiDPI）。
 - **渲染导出**：`snapmark/render.py` 按选区裁剪原图并绘制矢量标注/马赛克，输出真 PNG；`snapmark/icons.py` 用 QPainter 绘制工具条图标。
 - **文字输入**：使用内嵌 `QLineEdit`，支持中文输入法、光标和 Backspace，`Enter` 确认、`Esc` 取消。
@@ -64,8 +66,8 @@ snapmark/
   __init__.py      版本号
   __main__.py      python3 -m snapmark 入口
   cli.py           命令行参数、systemd scope 重启、截图/图片模式流程
-  capture.py       portal 截屏 + 首次授权窗口 + 多屏裁剪 + X11 回退
-  portal.py        XDG Portal Screenshot DBus 客户端
+  capture.py       portal 截屏 + 授权引导/重试 + app id 推导 + 多屏裁剪 + X11 回退
+  portal.py        XDG Portal Screenshot DBus 客户端 + 截图权限库查询/清除
   overlay.py       全屏选区/标注界面（工具条、放大镜、文字输入、复制/保存/取消）
   render.py        裁剪 + 标注渲染 + 马赛克
   icons.py         工具条矢量图标
@@ -83,7 +85,7 @@ cd ~/development/snapmark
 QT_QPA_PLATFORM=offscreen SNAPMARK_NO_SCOPE=1 python3 -m pytest -q
 ```
 
-覆盖裁剪/像素映射、矩形/椭圆/箭头/画笔/文字渲染、马赛克、标注裁剪、选区拖拽/缩放/移动、工具条、文字输入、撤销、保存、复制与取消。
+覆盖裁剪/像素映射、矩形/椭圆/箭头/画笔/文字渲染、马赛克、标注裁剪、选区拖拽/缩放/移动、工具条、文字输入、撤销、保存、复制与取消，以及 app id 推导与授权被拒后的重置/重试流程（portal 调用均用 monkeypatch 模拟）。
 
 ## 已知限制
 

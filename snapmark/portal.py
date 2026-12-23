@@ -12,6 +12,58 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 PORTAL_BUS = "org.freedesktop.portal.Desktop"
 PORTAL_PATH = "/org/freedesktop/portal/desktop"
+PERMISSION_STORE_BUS = "org.freedesktop.impl.portal.PermissionStore"
+PERMISSION_STORE_PATH = "/org/freedesktop/impl/portal/PermissionStore"
+PERMISSION_STORE_IFACE = "org.freedesktop.impl.portal.PermissionStore"
+SCREENSHOT_PERMISSION_TABLE = "screenshot"
+SCREENSHOT_PERMISSION_ID = "screenshot"
+
+
+def screenshot_permission(app_id: str) -> str | None:
+    """Return the permission store verdict for ``app_id`` ('yes'/'no'/'ask'), or None."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        reply = bus.call_sync(
+            PERMISSION_STORE_BUS,
+            PERMISSION_STORE_PATH,
+            PERMISSION_STORE_IFACE,
+            "GetPermission",
+            GLib.Variant(
+                "(sss)",
+                (SCREENSHOT_PERMISSION_TABLE, SCREENSHOT_PERMISSION_ID, app_id),
+            ),
+            GLib.VariantType.new("(as)"),
+            0,
+            1500,
+            None,
+        )
+    except GLib.Error:
+        return None
+    permissions = reply.unpack()[0]
+    return str(permissions[0]) if permissions else None
+
+
+def reset_screenshot_permission(app_id: str) -> bool:
+    """Drop a stored permission verdict so the portal asks the user again."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        bus.call_sync(
+            PERMISSION_STORE_BUS,
+            PERMISSION_STORE_PATH,
+            PERMISSION_STORE_IFACE,
+            "DeletePermission",
+            GLib.Variant(
+                "(sss)",
+                (SCREENSHOT_PERMISSION_TABLE, SCREENSHOT_PERMISSION_ID, app_id),
+            ),
+            None,
+            0,
+            1500,
+            None,
+        )
+    except GLib.Error:
+        return False
+    return True
 
 
 def portal_screenshot(parent_window: str = "", timeout: float = 8.0) -> tuple[int, str | None]:
